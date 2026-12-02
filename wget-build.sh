@@ -195,7 +195,7 @@ build_gpg_error() {
   if [ ! -f "$INSTALL_PATH"/lib/libgpg-error.a ]; then
     cd "$INSTALL_PATH" || exit 1
     rm -rf libgpg-error-*
-    wget -q -O- https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.61.tar.gz | tar xz
+    wget -q -O- https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.62.tar.gz | tar xz
     cd libgpg-error-* || exit 1
     sed -i 's/w32_utils_init ()\./w32_utils_init ();/' src/w32-utils.c
     LDFLAGS="$LDFLAGS_DEPS" ./configure --host=$WGET_MINGW_HOST --disable-shared --prefix="$INSTALL_PATH" --enable-static --disable-doc
