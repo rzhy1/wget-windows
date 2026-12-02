@@ -211,7 +211,7 @@ build_gpg_error() {
   cd "$INSTALL_PATH" || exit 1
   rm -rf libgpg-error-*
   local tarball="libgpg-error.tar.gz"
-  download "https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.61.tar.gz" "$tarball" || exit 1
+  download "https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.62.tar.gz" "$tarball" || exit 1
   tar xzf "$tarball" || exit 1
   rm -f "$tarball"
   cd libgpg-error-* || exit 1
