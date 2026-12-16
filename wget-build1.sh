@@ -102,9 +102,9 @@ fetch_gnulib() {
     local attempt
     echo "[下载] gnulib 来源: $url"
     git config submodule.gnulib.url "$url"
-    for attempt in 1 2 3; do
+    for attempt in 1; do
         echo "[重试] gnulib 第 ${attempt}/3 次获取"
-        if git -c http.connectTimeout=15 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15 \
+        if git -c http.connectTimeout=5 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 \
             submodule update --init --recursive --depth=1 gnulib; then
             if [[ "$(git -C gnulib rev-parse HEAD 2>/dev/null)" == "$GNULIB_SHA" ]]; then
                 echo "[成功] gnulib SHA 校验通过: $GNULIB_SHA"
@@ -115,7 +115,6 @@ fetch_gnulib() {
             echo "[警告] gnulib 获取失败" >&2
         fi
         rm -rf gnulib .git/modules/gnulib
-        sleep "$attempt"
     done
     return 1
 }
