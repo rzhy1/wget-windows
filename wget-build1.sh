@@ -84,9 +84,53 @@ echo ">>> 下载 wget 源码"
 #wget -nv -O- "${GNU_MIRROR}/wget/wget-${WGET_VERSION}.tar.gz" | tar xz
 #cd wget-${WGET_VERSION} || exit 1
 
-git clone --depth=1  https://gitlab.com/gnuwget/wget.git wget-git
+# 固定 wget 源码快照，保留上游仓库当前默认分支的浅克隆行为。
+git clone --depth=1 --single-branch https://gitlab.com/gnuwget/wget.git wget-git
 cd wget-git || exit 1
-git submodule update --init --recursive --depth=1 || exit 1
+
+# gnulib 是 gitlink 锁定的子模块：无论使用哪个镜像，都必须检出上游记录的同一个 commit。
+GNULIB_SHA=$(git ls-tree HEAD gnulib | awk '$1 == "160000" && $2 == "commit" {print $3}')
+if [[ ! "$GNULIB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "[错误] 无法从 wget 源码树读取有效的 gnulib gitlink SHA" >&2
+    exit 1
+fi
+echo "[信息] wget commit: $(git rev-parse HEAD)"
+echo "[信息] gnulib 锁定 commit: $GNULIB_SHA"
+
+fetch_gnulib() {
+    local url="$1"
+    local attempt
+    echo "[下载] gnulib 来源: $url"
+    git config submodule.gnulib.url "$url"
+    for attempt in 1 2 3; do
+        echo "[重试] gnulib 第 ${attempt}/3 次获取"
+        if git -c http.connectTimeout=15 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15 \
+            submodule update --init --recursive --depth=1 gnulib; then
+            if [[ "$(git -C gnulib rev-parse HEAD 2>/dev/null)" == "$GNULIB_SHA" ]]; then
+                echo "[成功] gnulib SHA 校验通过: $GNULIB_SHA"
+                return 0
+            fi
+            echo "[警告] 镜像检出的 gnulib commit 不匹配，拒绝使用" >&2
+        else
+            echo "[警告] gnulib 获取失败" >&2
+        fi
+        rm -rf gnulib .git/modules/gnulib
+        sleep "$attempt"
+    done
+    return 1
+}
+
+# 官方 Savannah 优先；网络不可达时依次尝试公开镜像。
+if ! fetch_gnulib "https://git.savannah.gnu.org/git/gnulib.git"; then
+    if ! fetch_gnulib "https://github.com/coreutils/gnulib.git"; then
+        if ! fetch_gnulib "https://github.com/mirror/gnulib.git"; then
+            echo "[错误] 官方源及候选镜像均无法提供锁定的 gnulib commit: $GNULIB_SHA" >&2
+            exit 1
+        fi
+    fi
+fi
+
+git submodule status --recursive
 ./bootstrap --skip-po --gnulib-srcdir=gnulib || exit 1
 
 # 针对 GnuTLS 版本的 Nettle 4.0 兼容修复
