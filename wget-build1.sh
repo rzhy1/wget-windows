@@ -99,23 +99,22 @@ echo "[信息] gnulib 锁定 commit: $GNULIB_SHA"
 
 fetch_gnulib() {
     local url="$1"
-    local attempt
     echo "[下载] gnulib 来源: $url"
     git config submodule.gnulib.url "$url"
-    for attempt in 1; do
-        echo "[重试] gnulib 第 ${attempt}/3 次获取"
-        if git -c http.connectTimeout=5 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 \
-            submodule update --init --recursive --depth=1 gnulib; then
-            if [[ "$(git -C gnulib rev-parse HEAD 2>/dev/null)" == "$GNULIB_SHA" ]]; then
-                echo "[成功] gnulib SHA 校验通过: $GNULIB_SHA"
-                return 0
-            fi
-            echo "[警告] 镜像检出的 gnulib commit 不匹配，拒绝使用" >&2
-        else
-            echo "[警告] gnulib 获取失败" >&2
+
+    echo "[下载] gnulib 获取（当前来源仅尝试一次）"
+    if git -c http.connectTimeout=5 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 \
+        submodule update --init --recursive --depth=1 gnulib; then
+        if [[ "$(git -C gnulib rev-parse HEAD 2>/dev/null)" == "$GNULIB_SHA" ]]; then
+            echo "[成功] gnulib SHA 校验通过: $GNULIB_SHA"
+            return 0
         fi
-        rm -rf gnulib .git/modules/gnulib
-    done
+        echo "[警告] 镜像检出的 gnulib commit 不匹配，拒绝使用" >&2
+    else
+        echo "[警告] gnulib 获取失败" >&2
+    fi
+
+    rm -rf gnulib .git/modules/gnulib
     return 1
 }
 
